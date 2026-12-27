@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Score</title>
+<body style="margin:0;padding:10px;background:#000;color:#fff;font-family:Arial">
+<div style="background:#111;border-left:6px solid #0f9;padding:10px">
+<b id="n">Loading...</b>
+<div id="s" style="font-size:20px;color:#0f9;white-space:pre-line"></div>
+<div id="t" style="color:#fd0"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const key = q.get("key");
+const team = (q.get("team") || "").toLowerCase();
+const $ = id => document.getElementById(id);
+function show(n, s, t){ $("n").textContent=n; $("s").textContent=s; $("t").textContent=t; }
+async function load(){
+  if(!key) return show("Link me key lagao","","");
+  try{
+    const r = await fetch("https://api.cricapi.com/v1/currentMatches?offset=0&apikey="+encodeURIComponent(key));
+    const j = await r.json();
+    if(j.status!=="success") return show("API Error","",j.reason||"Key check karo");
+    const all = j.data||[];
+    if(!all.length) return show("Abhi API me koi match nahi","","");
+    const found = team ? all.filter(m => (m.name||"").toLowerCase().includes(team)) : [];
+    const m = found.find(m => m.matchStarted && !m.matchEnded) || found[0];
+    if(!m) return show("Ye match list me hain:", all.slice(0,10).map(m => m.name.split(",")[0]).join("\n"), "");
+    show(m.name, (m.score||[]).map(x=>x.inning+": "+x.r+"/"+x.w+" ("+x.o+")").join("\n"), m.status);
+  }catch(e){ show("Network Error","",""); }
+}
+load();
+setInterval(load, 300000);
+</script>
