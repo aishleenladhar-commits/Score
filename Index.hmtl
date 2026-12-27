@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Score</title>
+<body style="margin:0;padding:10px;background:#000;color:#fff;font-family:Arial">
+<div id="setup">
+<input id="k" type="password" placeholder="API key">
+<button onclick="start()">Score dikhao</button>
+</div>
+<div style="background:#111;border-left:6px solid #0f9;padding:10px">
+<b id="n">Live Score</b>
+<div id="s" style="font-size:22px;color:#0f9;white-space:pre-line"></div>
+<div id="t" style="color:#fd0"></div>
+</div>
+<script>
+let key = new URLSearchParams(location.search).get("key"), timer;
+const $ = id => document.getElementById(id);
+function show(n, s, t){ $("n").textContent=n; $("s").textContent=s; $("t").textContent=t; }
+async function load(){
+  try{
+    const r = await fetch("https://api.cricapi.com/v1/currentMatches?apikey="+encodeURIComponent(key));
+    const j = await r.json();
+    if(j.status!=="success") return show("API Error","",j.reason||"Key check karo");
+    const list = j.data||[];
+    const has = (m,c) => (m.teams||[]).includes(c);
+    const m = list.find(m=>has(m,"India")&&has(m,"Sri Lanka"))
+           || list.find(m=>has(m,"India"));
+    if(!m) return show("India ka match nahi mila","","");
+    show(m.name, (m.score||[]).map(x=>x.inning+": "+x.r+"/"+x.w+" ("+x.o+")").join("\n"), m.status);
+  }catch(e){ show("Network Error","",""); }
+}
+function start(){
+  key = $("k").value.trim() || key;
+  if(!key) return;
+  $("setup").style.display="none";
+  clearInterval(timer);
+  load();
+  timer = setInterval(load, 300000);
+}
+if(key) start();
+</script>
