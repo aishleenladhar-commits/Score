@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Live Cricket Score</title>
+<style>
+body{
+margin:0;
+background:transparent;
+font-family:Arial,sans-serif;
+}
+#box{
+position:fixed;
+left:20px;
+bottom:20px;
+background:#111;
+color:#fff;
+padding:12px 18px;
+border-left:6px solid #00ff88;
+border-radius:8px;
+min-width:340px;
+}
+h2{
+margin:0;
+font-size:22px;
+}
+p{
+margin:6px 0;
+font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="box">
+<h2 id="match">Loading...</h2>
+<p id="score"></p>
+<p id="status"></p>
+</div>
+
+<script>
+
+const API="https://cricketdata.org/api/cric/scores?apikey=bc7aa7eb-b21b-46c3-9b96-4431ce30d4c4";
+
+async function loadScore(){
+
+try{
+
+const res=await fetch(API);
+const data=await res.json();
+
+if(data.data && data.data.length>0){
+
+let m=data.data[0];
+
+document.getElementById("match").innerHTML=m.teamOne+" vs "+m.teamTwo;
+document.getElementById("score").innerHTML=m.score || "";
+document.getElementById("status").innerHTML=m.status || "";
+
+}else{
+
+document.getElementById("match").innerHTML="No Live Match";
+
+}
+
+}catch(e){
+
+document.getElementById("match").innerHTML="API Error";
+
+}
+
+}
+
+loadScore();
+setInterval(loadScore,30000);
+
+</script>
+
+</body>
+</html>
