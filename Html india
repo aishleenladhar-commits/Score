@@ -1,0 +1,4 @@
+let isIndia =
+teamText.toLowerCase().includes("india");
+
+if(isIndia){
