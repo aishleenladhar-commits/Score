@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score Overlay</title>
+<style>
+body{margin:0;padding:6px;background:transparent;font-family:Arial;color:#fff}
+#card{border-radius:12px;overflow:hidden;background:#0b1739;border:2px solid #f5c542}
+#top{display:flex;justify-content:space-between;gap:6px;padding:5px 10px;background:#f5c542;color:#111;font-weight:bold;font-size:13px}
+#live{background:#e00;color:#fff;border-radius:4px;padding:0 6px;white-space:nowrap}
+#teams{display:flex}
+.team{flex:1;text-align:center;padding:6px}
+.team+.team{border-left:2px solid #f5c542}
+.name{font-size:16px;font-weight:bold}
+.run{font-size:22px;font-weight:bold;color:#4dffb0}
+#status{text-align:center;font-size:13px;padding:4px 8px;background:#132457;color:#ffe27a}
+</style>
+<div id="card">
+<div id="top"><span id="title">Loading...</span><span id="live" hidden>● LIVE</span></div>
+<div id="teams">
+<div class="team"><div class="name" id="n0"></div><div class="run" id="r0"></div></div>
+<div class="team"><div class="name" id="n1"></div><div class="run" id="r1"></div></div>
+</div>
+<div id="status"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const key = q.get("key");
+const team = (q.get("team") || "india").toLowerCase();
+const $ = id => document.getElementById(id);
+function msg(t, s){ $("title").textContent=t; $("status").textContent=s||""; }
+async function load(){
+  if(!key) return msg("Link me key lagao");
+  try{
+    let m;
+    for(const offset of [0,25,50]){
+      const res = await fetch("https://api.cricapi.com/v1/currentMatches?offset="+offset+"&apikey="+encodeURIComponent(key));
+      const j = await res.json();
+      if(j.status!=="success") return msg("API Error", j.reason);
+      const data = j.data||[];
+      const found = data.filter(x => (x.teams||[]).some(t => t.toLowerCase()===team));
+      m = found.find(x => x.matchStarted && !x.matchEnded) || found[0];
+      if(m || data.length<25) break;
+    }
+    if(!m) return msg("Match nahi mila");
+    msg(m.name.split(",").slice(0,2).join(" •"), m.status);
+    $("live").hidden = !(m.matchStarted && !m.matchEnded);
+    m.teams.slice(0,2).forEach((t,i) => {
+      const info = (m.teamInfo||[]).find(x => x.name===t);
+      $("n"+i).textContent = info && info.shortname ? info.shortname : t;
+      const runs = (m.score||[]).filter(s => s.inning.toLowerCase().startsWith(t.toLowerCase()+" inning"));
+      $("r"+i).textContent = runs.map(s => s.r+"/"+s.w).join(" & ") || "-";
+    });
+  }catch(e){ msg("Network Error"); }
+}
+load();
+setInterval(load, 600000);
+</script>
